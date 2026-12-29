@@ -1,0 +1,21 @@
+# syntax=docker/dockerfile:1
+# Production image for Vercel. The dev server cannot run here: its dependency
+# optimizer times out (504) and its live-reload socket points at localhost, so
+# the globe never starts. This image builds the client, then serves that build
+# and the /api data routes together (vite preview) on the port Vercel injects.
+FROM node:24.22.2-slim@sha256:c86ecead9e55a5210ac1727de38a4ca840bf03dcaf34dc9749addbf383b1920c
+
+ENV PUPPETEER_SKIP_DOWNLOAD=1
+WORKDIR /app
+
+COPY package.json package-lock.json ./
+RUN npm ci
+
+COPY . .
+RUN npm run build
+
+ENV HOST=0.0.0.0
+ENV NODE_ENV=production
+EXPOSE 80
+
+CMD ["sh", "-c", "exec npx vite preview --host 0.0.0.0 --strictPort --port ${PORT:-80}"]
